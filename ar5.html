@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FormLab AR</title>
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<script src="https://raw.githack.com/AR-js-org/AR.js/3.4.5/aframe/build/aframe-ar.js"></script>
+<style>
+body{margin:0;overflow:hidden;font-family:sans-serif}
+#ui{position:fixed;left:8px;right:8px;top:8px;z-index:10;text-align:center}
+#sub{background:rgba(255,255,255,.92);color:#1E293B;border-radius:14px;padding:10px;margin:0 0 8px}
+button{font-size:18px;border:0;border-radius:14px;padding:12px 20px;background:#2563EB;color:#fff}
+#sub{font-size:4.5vw}
+#ui button{font-size:5vw;margin:0 1vw}
+video,.a-canvas{position:fixed!important;margin:0!important;left:var(--l)!important;top:var(--t)!important;width:var(--w)!important;height:var(--h)!important}
+#quiz{display:none;position:fixed;inset:0;z-index:20;overflow:auto;background:#F8FAFC;color:#1E293B;padding:16px;font-size:5vw}
+#quiz button{display:block;width:100%;margin:10px 0;text-align:left;font-size:5vw}
+</style></head><body>
+<div id="ui"><p id="sub">กดปุ่มเริ่ม แล้วส่องกล้องไปที่การ์ด Hiro</p><button id="start">เริ่ม</button><button id="next">บทต่อไป</button><button id="qb">แบบทดสอบ</button><button id="mu">ปิดดนตรี</button></div>
+<div id="quiz"></div>
+<a-scene embedded vr-mode-ui="enabled: false" renderer="antialias: true; alpha: true" arjs="sourceType: webcam; debugUIEnabled: false">
+<a-marker preset="hiro" id="marker">
+<a-ring rotation="-90 0 0" radius-inner=".65" radius-outer=".75" color="#22d3ee"></a-ring>
+<a-entity id="man" animation="property: position; from: 0 0 0; to: 0 .08 0; dir: alternate; loop: true; dur: 1200">
+<a-cylinder position="-.13 .3 0" radius=".1" height=".55" color="#1b2747"></a-cylinder>
+<a-cylinder position=".13 .3 0" radius=".1" height=".55" color="#1b2747"></a-cylinder>
+<a-sphere position="-.13 .05 .07" radius=".12" scale="1 .6 1.5" color="#7c2d1a"></a-sphere>
+<a-sphere position=".13 .05 .07" radius=".12" scale="1 .6 1.5" color="#7c2d1a"></a-sphere>
+<a-cone position="0 .88 0" radius-bottom=".32" radius-top=".2" height=".65" color="#1e326b"></a-cone>
+<a-box position="0 .97 .25" width=".07" height=".36" depth=".04" color="#60b5ff"></a-box>
+<a-cylinder position="-.33 .9 0" rotation="0 0 -18" radius=".07" height=".55" color="#1e326b"></a-cylinder>
+<a-cylinder position=".33 .9 0" rotation="0 0 18" radius=".07" height=".55" color="#1e326b"></a-cylinder>
+<a-sphere position="0 1.6 0" radius=".4" color="#ffd2b3"></a-sphere>
+<a-sphere position="0 1.82 -.08" radius=".38" scale="1.1 .7 1" color="#6b3f22"></a-sphere>
+<a-sphere position="-.13 1.62 .37" radius=".05" color="#20140f"></a-sphere>
+<a-sphere position=".13 1.62 .37" radius=".05" color="#20140f"></a-sphere>
+<a-box position="0 1.45 .39" width=".14" height=".04" depth=".02" color="#9f1239"></a-box>
+</a-entity>
+</a-marker>
+<a-entity camera></a-entity>
+</a-scene>
+<script>
+const T=['สวัสดีครับ ยินดีต้อนรับสู่โลกของโมเดลสามมิติ',
+'โมเดลหนึ่งตัวประกอบด้วยศีรษะ ผม ลำตัว แขน กางเกง และรองเท้า',
+'จุดเรียกว่า Vertex เส้นเชื่อมจุดคือ Edge และพื้นผิวคือ Face ครับ',
+'Material และ Texture กำหนดสี ความเงา และลวดลายครับ',
+'โมเดลสามมิตินำไปวางในโลกจริงได้ด้วยเทคโนโลยี AR',
+'จบบทเรียนแล้วครับ ขอบคุณครับ พัฒนาโดย สุเมธี จอตรนอก'];
+const $=id=>document.getElementById(id);
+let i=0,on=false,seen=false,timer;
+function stop(){clearTimeout(timer);window.speechSynthesis&&speechSynthesis.cancel()}
+function play(){stop();if(!on||!seen)return;$('sub').textContent=T[i];
+if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(T[i]);u.lang='th-TH';speechSynthesis.speak(u)}
+timer=setTimeout(()=>{if(i<T.length-1){i++;play()}},T[i].length*110+1200)}
+$('start').onclick=()=>{on=true;i=0;$('start').textContent='เล่นใหม่';$('sub').textContent='ส่องกล้องไปที่การ์ด Hiro';play()};
+$('next').onclick=()=>{stop();i=(i+1)%T.length;on=true;$('start').textContent='เล่นใหม่';$('sub').textContent=T[i];
+if(seen)play();else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(T[i]);u.lang='th-TH';speechSynthesis.speak(u)}};
+$('marker').addEventListener('markerFound',()=>{seen=true;play()});
+$('marker').addEventListener('markerLost',()=>{seen=false;stop()});
+function fit(){const v=document.querySelector('video');if(!v||!v.videoWidth)return;
+const k=Math.min(innerWidth/v.videoWidth,innerHeight/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k,r=document.documentElement.style;
+r.setProperty('--w',w+'px');r.setProperty('--h',h+'px');r.setProperty('--l',(innerWidth-w)/2+'px');r.setProperty('--t',(innerHeight-h)/2+'px')}
+setInterval(fit,500);
+const Q=[
+['ข้อใดคือจุดในโมเดล 3D',['Vertex','Edge','Face','Texture'],0,'Vertex คือจุดที่กำหนดตำแหน่งในพื้นที่สามมิติ'],
+['เส้นที่เชื่อมระหว่างจุดสองจุดเรียกว่าอะไร',['Face','Edge','Material','Rig'],1,'Edge คือขอบที่เชื่อม Vertex สองจุด'],
+['สิ่งใดกำหนดสีและความเงาของผิวโมเดล',['Skeleton','Keyframe','Material','Camera'],2,'Material กำหนดคุณสมบัติของพื้นผิว'],
+['ไฟล์ใดใช้กับ AR Quick Look บน iOS',['MP3','PNG','CSS','USDZ'],3,'USDZ คือรูปแบบที่ AR Quick Look รองรับ'],
+['ถ้าต้องการให้โมเดลทำงานลื่นบนมือถือ ควรทำอย่างไร',['ลดจำนวน Polygon ให้เหมาะสม','เพิ่ม Polygon ให้มากที่สุด','ใช้ภาพขนาดใหญ่ทุกชิ้น','เพิ่มแสงหลายสิบดวง'],0,'Polygon น้อยลงช่วยให้เครื่องประมวลผลเบาขึ้น']];
+let base=null,ex=0,happy=0;
+function anim(t){requestAnimationFrame(anim);
+const p=[...$('man').children].map(e=>e.object3D);if(p.length<13||!p[12])return;
+if(!base)base=p.map(o=>({p:o.position.clone(),r:o.rotation.z}));
+ex+=((i===1?1:0)-ex)*.08;
+const off=[[0,-.25],[0,-.25],[0,-.5],[0,-.5],[0,0],[0,0],[-.45,0],[.45,0],[0,.4],[0,.7],[0,.4],[0,.4],[0,.4]];
+p.forEach((o,n)=>{o.position.set(base[n].p.x+off[n][0]*ex,base[n].p.y+off[n][1]*ex,base[n].p.z);
+o.traverse(m=>{if(m.material)m.material.wireframe=i===2})});
+const c=i===3?['#0f766e','#6d28d9','#9f1239','#1e326b'][Math.floor(t/900)%4]:'#1e326b';
+[4,6,7].forEach(n=>p[n].traverse(m=>{if(m.material)m.material.color.set(c)}));
+[10,11].forEach(n=>p[n].scale.y=t%3200<130?.1:1);
+p[12].scale.y=window.speechSynthesis&&speechSynthesis.speaking?1+Math.abs(Math.sin(t/90))*2:1;
+const a=p[7];if(i===0||i===5||happy>t){a.position.set(.45,1.2,0);a.rotation.z=2.4+Math.sin(t/120)*.35}else a.rotation.z=base[7].r}
+requestAnimationFrame(anim);
+function quiz(){stop();on=false;let k=0,score=0;const q=$('quiz');q.style.display='block';
+(function show(){q.innerHTML='';const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;q.appendChild(e);return e};
+const close=()=>{q.style.display='none';happy=performance.now()+4000};
+if(k===Q.length){const pc=score*20;add('p',`ได้ ${score}/5 คะแนน (${pc}%) ${pc>=80?'ผ่านแล้ว 🎉':'ยังไม่ถึง 80% ลองอีกครั้ง'}`);add('p','พัฒนาโดย สุเมธี จอตรนอก สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล วิทยาลัยการอาชีพองครักษ์');add('button','ทำอีกครั้ง').onclick=quiz;add('button','กลับไป AR').onclick=close;return}
+const[t,o,a,why]=Q[k];add('p',`ข้อ ${k+1}/5 ${t}`);
+const bs=o.map((x,n)=>{const b=add('button',x);b.onclick=()=>{bs.forEach(z=>z.disabled=true);if(n===a)score++;
+add('p',(n===a?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ '+o[a]+' ')+why);add('button',k<4?'ข้อถัดไป':'ดูคะแนน').onclick=()=>{k++;show()}};return b});
+add('button','ปิดแบบทดสอบ').onclick=close})()}
+$('qb').onclick=quiz;
+</script><script>
+(()=>{let ac,music,fx,n=0,next=0,off=false;
+function tone(f,d,out,type,when,v){const o=ac.createOscillator(),g=ac.createGain(),t=when||ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)}
+const seq=(a,gap,d,type)=>a.forEach((f,k)=>tone(f,d,fx,type,ac.currentTime+k*gap));
+const tune=[523,659,784,659,587,698,880,698,494,587,784,587,523,659,1047,784],bass=[131,147,98,131];
+function init(){if(ac){ac.resume();return}ac=new (window.AudioContext||window.webkitAudioContext)();
+music=ac.createGain();fx=ac.createGain();music.connect(ac.destination);fx.connect(ac.destination);next=ac.currentTime;
+setInterval(()=>{const talk=window.speechSynthesis&&speechSynthesis.speaking;
+music.gain.setTargetAtTime(off||document.hidden?0:talk?.12:.4,ac.currentTime,.2);
+if(next<ac.currentTime)next=ac.currentTime;
+while(next<ac.currentTime+.4){tone(tune[n%16],.25,music,'triangle',next,.25);if(n%4===0)tone(bass[n/4%4],1,music,'sine',next,.35);n++;next+=.3}},100)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;init();
+if(b.id==='mu'){off=!off;b.textContent=off?'เปิดดนตรี':'ปิดดนตรี'}
+if(b.id==='next')seq([300,500,800],.05,.12);else seq([700],0,.08);
+const p=[...document.querySelectorAll('#quiz p')].map(x=>x.textContent),last=p[p.length-1]||'';
+if(b.closest('#quiz')){if(last.startsWith('ถูกต้อง'))seq([784,988,1319],.1,.3);else if(last.startsWith('ยังไม่ถูก'))seq([250,190],.18,.25,'square');else if(p[0]&&p[0].includes('ผ่านแล้ว'))seq([523,659,784,1047,784,1047],.13,.3)}});
+document.getElementById('marker').addEventListener('markerFound',()=>{if(ac)seq([400,600,900,1200],.07,.2)});
+})();
+</script></body></html>
