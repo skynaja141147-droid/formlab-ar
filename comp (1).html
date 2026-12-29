@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="th" translate="no" class="notranslate"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1">
+<meta name="google" content="notranslate">
+<title>CompLab AR</title>
+<script src="https://aframe.io/releases/1.3.0/aframe.min.js"></script>
+<style>
+body{margin:0;overflow:hidden;font-family:sans-serif}
+#ui{position:fixed;left:8px;right:8px;top:8px;z-index:10;text-align:center}
+#sub{background:rgba(255,255,255,.92);color:#1E293B;border-radius:14px;padding:10px;margin:0 0 8px}
+button{font-size:18px;border:0;border-radius:14px;padding:12px 20px;background:#2563EB;color:#fff}
+#sub{font-size:4.5vw}
+#ui button{font-size:5vw;margin:0 1vw}
+#cam{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;z-index:-1}
+a-scene{position:fixed;inset:0;width:100%;height:100%}
+#quiz{display:none;position:fixed;inset:0;z-index:20;overflow:auto;background:#F8FAFC;color:#1E293B;padding:16px;font-size:5vw}
+#quiz button{display:block;width:100%;margin:10px 0;text-align:left;font-size:5vw}
+body{touch-action:none}
+#quiz{touch-action:pan-y}
+</style></head><body>
+<div id="ui"><p id="sub">กดปุ่ม “เริ่ม” แล้วอนุญาตใช้กล้อง</p><button id="start">เริ่ม</button><button id="next">บทต่อไป</button><button id="qb">แบบทดสอบ</button><button id="mu">ปิดดนตรี</button></div>
+<div id="quiz"></div>
+<video id="cam" autoplay muted playsinline></video>
+<a-scene embedded vr-mode-ui="enabled: false" renderer="antialias: true; alpha: true" device-orientation-permission-ui="enabled: false">
+<a-entity id="marker" position="0 -.9 -2.8" rotation="14 0 0" visible="false">
+<a-ring rotation="-90 0 0" radius-inner=".65" radius-outer=".75" color="#22d3ee"></a-ring>
+<a-entity id="man"><a-entity id="p0"><a-box position="0 1 0" width="1.5" height="1.7" depth="0.06" color="#166534"></a-box></a-entity><a-entity id="p1"><a-box position="-0.15 1.35 0.08" width="0.36" height="0.36" depth="0.08" color="#cbd5e1"></a-box><a-box position="-0.15 1.35 0.13" width="0.2" height="0.2" depth="0.02" color="#f59e0b"></a-box></a-entity><a-entity id="p2"><a-box position="0.3 1.35 0.12" width="0.09" height="0.7" depth="0.16" color="#2563eb"></a-box><a-box position="0.46 1.35 0.12" width="0.09" height="0.7" depth="0.16" color="#2563eb"></a-box></a-entity><a-entity id="p3"><a-box position="-0.1 0.7 0.14" width="1" height="0.22" depth="0.2" color="#7c3aed"></a-box><a-torus position="-.3 .7 .26" radius=".08" radius-tubular=".015" color="#e2e8f0"></a-torus><a-torus position=".1 .7 .26" radius=".08" radius-tubular=".015" color="#e2e8f0"></a-torus></a-entity><a-entity id="p4"><a-box position="0.4 0.35 0.1" width="0.5" height="0.32" depth="0.1" color="#0f172a"></a-box><a-box position="0.4 0.35 0.16" width="0.3" height="0.12" depth="0.01" color="#5eead4"></a-box></a-entity><a-entity id="p5"><a-box position="-0.38 0.3 0.14" width="0.6" height="0.38" depth="0.24" color="#64748b"></a-box><a-circle position="-.38 .3 .27" radius=".13" color="#1e293b"></a-circle></a-entity></a-entity>
+</a-entity>
+<a-entity camera position="0 0 0"></a-entity>
+</a-scene>
+<script>
+const T=['สวัสดีครับ วันนี้เราจะมาสำรวจส่วนประกอบสำคัญภายในคอมพิวเตอร์กัน',
+'ซีพียู คือหน่วยประมวลผลกลาง ทำหน้าที่คิดและสั่งการ เปรียบเหมือนสมอง',
+'แรม คือหน่วยความจำชั่วคราว เก็บข้อมูลที่กำลังใช้งาน ปิดเครื่องแล้วข้อมูลหาย',
+'การ์ดจอ ทำหน้าที่ประมวลผลภาพ แล้วส่งออกไปที่จอแสดงผล',
+'เอสเอสดี เก็บข้อมูลไว้แม้ปิดเครื่อง และพาวเวอร์ซัพพลาย จ่ายไฟให้อุปกรณ์ต่าง ๆ',
+'ทุกชิ้นส่วนเชื่อมต่อกันผ่านเมนบอร์ด พร้อมแล้วไปทำแบบทดสอบกันครับ'];
+const $=id=>document.getElementById(id);
+let i=0,on=false,seen=false,timer;
+function stop(){clearTimeout(timer);window.speechSynthesis&&speechSynthesis.cancel()}
+function play(){stop();if(!on||!seen)return;$('sub').textContent=T[i];
+if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(T[i]);u.lang='th-TH';speechSynthesis.speak(u)}
+timer=setTimeout(()=>{if(i<T.length-1){i++;play()}},T[i].length*110+1200)}
+$('start').onclick=()=>{on=true;i=0;$('start').textContent='เล่นใหม่';$('sub').textContent='กำลังเปิดกล้อง…';play()};
+$('next').onclick=()=>{stop();i=(i+1)%T.length;on=true;$('start').textContent='เล่นใหม่';$('sub').textContent=T[i];
+if(seen)play();else if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(T[i]);u.lang='th-TH';speechSynthesis.speak(u)}};
+$('marker').addEventListener('markerFound',()=>{seen=true;play()});
+$('marker').addEventListener('markerLost',()=>{seen=false;stop()});
+function fit(){const v=document.querySelector('video');if(!v||!v.videoWidth)return;
+const k=Math.min(innerWidth/v.videoWidth,innerHeight/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k,r=document.documentElement.style;
+r.setProperty('--w',w+'px');r.setProperty('--h',h+'px');r.setProperty('--l',(innerWidth-w)/2+'px');r.setProperty('--t',(innerHeight-h)/2+'px')}
+setInterval(fit,500);
+const Q=[
+['อุปกรณ์ใดเปรียบเหมือนสมองของคอมพิวเตอร์',['RAM','CPU','SSD','PSU'],1,'CPU ทำหน้าที่ประมวลผลและสั่งการ'],
+['ข้อมูลในอุปกรณ์ใดหายเมื่อปิดเครื่อง',['RAM','SSD','Hard disk','Flash drive'],0,'RAM เป็นหน่วยความจำชั่วคราว'],
+['อุปกรณ์ใดประมวลผลด้านภาพโดยเฉพาะ',['PSU','RAM','การ์ดจอ','ลำโพง'],2,'การ์ดจอประมวลผลและส่งภาพไปยังจอ'],
+['อุปกรณ์ใดทำหน้าที่จ่ายไฟ',['CPU','SSD','เมนบอร์ด','PSU'],3,'PSU คือพาวเวอร์ซัพพลาย'],
+['อุปกรณ์ใดเป็นแผงเชื่อมต่อชิ้นส่วนต่าง ๆ',['เมนบอร์ด','การ์ดจอ','RAM','จอภาพ'],0,'ชิ้นส่วนต่าง ๆ เชื่อมต่อกันผ่านเมนบอร์ด']];
+let ex=0,happy=0;
+function anim(t){requestAnimationFrame(anim);
+ex+=((i>0&&i<5?1:0)-ex)*.08;
+const off=[[0,0,-.3],[-.35,.45,.3],[.5,.3,.3],[-.45,-.05,.5],[.45,-.3,.4],[-.3,-.45,.4]],hi=[[],[1],[2],[3],[4,5],[0]][i];
+off.forEach((v,n)=>{const e=$('p'+n);if(!e||!e.object3D)return;const o=e.object3D;o.position.set(v[0]*ex,v[1]*ex,v[2]*ex);
+const glow=hi.includes(n)?.25+.25*Math.sin(t/200):0;
+o.traverse(m=>{if(m.material&&m.material.emissive)m.material.emissive.setScalar(glow)})})}
+requestAnimationFrame(anim);
+function quiz(){stop();on=false;let k=0,score=0;const q=$('quiz');q.style.display='block';
+(function show(){q.innerHTML='';const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;q.appendChild(e);return e};
+const close=()=>{q.style.display='none';happy=performance.now()+4000};
+if(k===Q.length){const pc=score*20;add('p',`ได้ ${score}/5 คะแนน (${pc}%) ${pc>=80?'ผ่านแล้ว 🎉':'ยังไม่ถึง 80% ลองอีกครั้ง'}`);add('p','พัฒนาโดย สุเมธี จอตรนอก สาขาวิชาเทคโนโลยีธุรกิจดิจิทัล วิทยาลัยการอาชีพองครักษ์');add('button','ทำอีกครั้ง').onclick=quiz;add('button','กลับไป AR').onclick=close;return}
+const[t,o,a,why]=Q[k];add('p',`ข้อ ${k+1}/5 ${t}`);
+let cb;const bs=o.map((x,n)=>{const b=add('button',x);b.onclick=()=>{bs.forEach(z=>z.disabled=true);cb.remove();if(n===a)score++;
+add('p',(n===a?'ถูกต้อง ':'ยังไม่ถูก คำตอบคือ '+o[a]+' ')+why);add('button',k<4?'ข้อถัดไป':'ดูคะแนน').onclick=()=>{k++;show()}};return b});
+cb=add('button','ปิดแบบทดสอบ');cb.onclick=close})()}
+$('qb').onclick=quiz;
+</script><script>
+(()=>{let ac,music,fx,n=0,next=0,off=false;
+function tone(f,d,out,type,when,v){const o=ac.createOscillator(),g=ac.createGain(),t=when||ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,t);
+g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v||.3,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05)}
+const seq=(a,gap,d,type)=>a.forEach((f,k)=>tone(f,d,fx,type,ac.currentTime+k*gap));
+const tune=[523,659,784,659,587,698,880,698,494,587,784,587,523,659,1047,784],bass=[131,147,98,131];
+function init(){if(ac){ac.resume();return}ac=new (window.AudioContext||window.webkitAudioContext)();
+music=ac.createGain();fx=ac.createGain();music.connect(ac.destination);fx.connect(ac.destination);next=ac.currentTime;
+setInterval(()=>{const talk=window.speechSynthesis&&speechSynthesis.speaking;
+music.gain.setTargetAtTime(off||document.hidden?0:talk?.12:.4,ac.currentTime,.2);
+if(next<ac.currentTime)next=ac.currentTime;
+while(next<ac.currentTime+.4){tone(tune[n%16],.25,music,'triangle',next,.25);if(n%4===0)tone(bass[n/4%4],1,music,'sine',next,.35);n++;next+=.3}},100)}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;init();
+if(b.id==='mu'){off=!off;b.textContent=off?'เปิดดนตรี':'ปิดดนตรี'}
+if(b.id==='next')seq([300,500,800],.05,.12);else seq([700],0,.08);
+const p=[...document.querySelectorAll('#quiz p')].map(x=>x.textContent),last=p[p.length-1]||'';
+if(b.closest('#quiz')){if(last.startsWith('ถูกต้อง'))seq([784,988,1319],.1,.3);else if(last.startsWith('ยังไม่ถูก'))seq([250,190],.18,.25,'square');else if(p[0]&&p[0].includes('ผ่านแล้ว'))seq([523,659,784,1047,784,1047],.13,.3)}});
+document.getElementById('marker').addEventListener('markerFound',()=>{if(ac)seq([400,600,900,1200],.07,.2)});
+})();
+</script><style id="big"></style><script>
+setInterval(()=>{const f=Math.round(18*Math.max(1,(window.visualViewport?visualViewport.width:innerWidth)/390));
+const css=`#sub,#ui button,#quiz,#quiz button{font-size:${f}px!important}`,e=document.getElementById('big');if(e.textContent!==css)e.textContent=css},500);
+</script><script>
+(()=>{const g=id=>document.getElementById(id);let opened=false,px=null;
+g('start').addEventListener('click',async()=>{if(opened)return;opened=true;
+try{g('cam').srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});await g('cam').play()}
+catch(e){g('sub').textContent='เปิดกล้องไม่ได้ กรุณาอนุญาตกล้อง แล้วรีเฟรช';opened=false;return}
+g('marker').setAttribute('visible',true);g('marker').emit('markerFound')});
+addEventListener('pointerdown',e=>{if(!e.target.closest('button,#quiz'))px=e.clientX});
+addEventListener('pointerup',()=>px=null);addEventListener('pointercancel',()=>px=null);
+addEventListener('pointermove',e=>{if(px!==null){g('man').object3D.rotation.y+=(e.clientX-px)*.012;px=e.clientX}})})();
+</script></body></html>
